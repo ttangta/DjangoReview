@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}
+  <title>
+    {{ article.pk}}번 게시글 상세보기
+  </title>
+{% endblock title %}
+
+{% block content %}
+  <div>
+    <h2>DETAIL</h2>
+    <h3>{{ article.pk }} 번째 글</h3>
+  </div>
+  <hr>
+  <div>
+    <p>제목 : {{ article.title }}</p>
+    <p>내용 : {{ article.content }}</p>
+    <p>작성 시각 : {{ article.created_at }}</p>
+    <p>수정 시각 : {{ article.updated_at }}</p>
+  </div>
+  <hr>
+  <form action="{% url "articles:delete" article.pk%}" method="POST">
+    {% csrf_token %}
+    <input type="submit" value="게시글 삭제">
+  </form>
+  <form action="{% url "articles:edit" article.pk%}">
+    <input type="submit" value="{{article.pk}}번 게시글 수정">
+  </form>
+  <a href="{% url "articles:index" %}">메인 페이지 이동</a>
+{% endblock content %}

@@ -6,11 +6,20 @@
 
 {% block content %}
   <h1>전체 글 게시판</h1>
-
+  {% comment %}
+    URL Tag를 사용하여 articles 네임스페이스에 속하는 
+    name이 'new' 인 URL 패턴의 경로를 동적으로 생성하고, 
+    해당 경로를 a 태그의 href 속성값으로 지정한다.
+  {% endcomment %}
+  <a href="{% url "articles:post" %}">새로운 게시글 생성</a>
+  <hr>
   {% for article in articles %}
     <div>
       <p>글 번호 : {{article.pk}}</p>
-      <p>글 제목 : {{article.title}}</p>
+      {% comment  %}url DTL 태그 사용 + Namespace + Naming URL Pattern 후 해당 view에서 사용할 변수 포함하는 방법{% endcomment %}
+      <a href="{% url "articles:detail" article.pk%}">
+        <p>글 제목 : {{article.title}}</p>
+      </a>
       <p>글 내용 : {{article.content}}</p>
     </div>
     <hr>

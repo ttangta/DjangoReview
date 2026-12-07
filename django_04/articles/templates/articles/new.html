@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}
+  <title>
+    새로운 게시글 생성
+  </title>
+{% endblock title %}
+
+{% block content %}
+  <h1>게시글 생성</h1>
+  {% comment  %}
+    서버의 데이터를 생성하거나 변경하는 요청에는 일반적으로 POST 등의 HTTP Method를 사용한다.
+
+    현재는 HTML Form을 통한 데이터 전달 과정의 학습을 위해 GET Method 사용
+  {% endcomment %}
+
+  {% comment %}
+    name 속성
+    HTML Form을 통해 서버로 데이터를 전송할 때, 사용자가 입력한 데이터를 구분하기 위한 Key(이름)을 지정하는 속성
+    서버에서는 해당 name 속성값을 기준으로 사용자가 입력한 데이터를 가져옴
+
+    <input type="text" name="title" id="title">
+    : 사용자가 '안녕하세요' 라는 값을 입력했다면 Key-Value의 관계가 "title=안녕하세요" 관계 형성
+  {% endcomment %}
+  <form action="{% url "articles:create" %}" method="GET">
+    <div>
+      <label for="title">제목 : </label>
+      <input type="text" name="title" id="title">
+    </div>
+
+    <div>
+      <label for="content">내용 : </label>
+      <textarea name="content" id="content"></textarea>
+    </div>
+    <input type="submit" value="작성">
+    <a href="{% url "articles:index" %}">[메인 페이지 이동]</a>
+  </form>
+{% endblock content %}
+

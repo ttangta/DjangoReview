@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}
+  <title>
+    게시글 등록 완료 페이지
+  </title>
+{% endblock title %}
+
+{% block content %}
+  <h2>{{ article.pk}}번째 글이 작성되었습니다</h2>
+  <a href="{% url "articles:index" %}">[메인 페이지 이동]</a>
+{% endblock content %}

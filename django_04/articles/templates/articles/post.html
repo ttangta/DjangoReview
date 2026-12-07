@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}
+  <title>HTTP Request가 POST 메서드인 게시글 작성 페이지</title>
+{% endblock title %}
+
+{% block content %}
+  <form action="{% url "articles:postCreate" %}" method='POST'>
+    {% csrf_token %}
+    <div>
+      <label for="title">제목: </label>
+      <input type="text" name="title", id="title">
+    </div>
+
+
+    <div>
+      <label for="content">내용: </label>
+      <textarea name="content" id="content"></textarea>
+    </div>
+
+    <input type="submit" value="제출">
+  </form>
+{% endblock content %}

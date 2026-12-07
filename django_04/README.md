@@ -592,7 +592,14 @@ View 함수에서 QuerySet API 활용하기
 - 웹 페이지에 보여줄 데이터를 DB에서 가져올 때 사용
 - 사용자가 입력한 새로운 데이터를 DB에 저장할 때 사용
 
-실습 코드 작성을 통한 '전체 게시글 조회' 기능 구현
+1. 실습 코드 작성을 통한 '전체 게시글 조회' 기능 구현
+2. 실습 코드 작성을 통한 '단일 게시글 조회' 기능 구현
+3. 실습 코드 작성을 통한 '새로운 게시글 생성' 기능 구현
+  - '게시글 생성'에 필요한 View 함수는 총 2개
+  - 사용자 입력 데이터를 받을 페이지 렌더링
+  - 사용자가 입력한 요청 데이터를 받아 DB에 저장
+4. 실습 코드 작성을 통한 'article_pk 값의 게시글 삭제' 기능 구현
+5. 실습 코드 작성을 통한 'article_pk 값의 게시글 수정' 기능 구현
 
 <br>
 <hr>
@@ -722,3 +729,758 @@ articles = articles.order_by('-pk')
 - 복잡한 데이터베이스 작업에서는 SQL문을 직접 작성하는 것이 더 적합
 - 효율적인 데이터베이스 조작을 위해서는 SQL, 인덱스, 트랜잭션 등에 대한 이해 필요
 
+<br>
+<hr>
+<br>
+
+## 5. HTTP 
+
+브라우저와 서버가 "무엇을 요청했고, 어떤 결과를 받았는지"를 표현하는 통신 규약 (Protocol)
+
+### 1. 브라우저와 Django 관계
+
+- 클라이언트 : 요청을 보내는 쪽, 브라우저, 모바일 앱 등이 해당
+- 서버 : 요청을 받고 응답하는 쪽, Django 애플리케이션은 서버 측에서 동작
+
+Django가 만든 파이썬 코드가 브라우저로 전달되어 실행되는 것이 아님
+
+**Django는 서버에서 파이썬 코드를 실행**하고, 그 **결과로 HTML이나 JSON 등을 만들어 브라우저에 보냄**
+
+<br>
+
+### 2. URL은 요청할 대상의 주소
+
+```txt
+http://localhost:8000/posts/?page=2
+```
+
+|부분|값|역할|
+|---|---|---|
+|스킴|`http`|사용할 통신 방식|
+|호스트|`localhost`|접속할 컴퓨터|
+|포트|`8000`|서버 컴퓨터에서 접속할 서비스의 포트|
+|경로|`/posts/`|요청할 자원의 위치|
+|쿼리 문자열|`page=2`|요청에 추가로 전달하는 조건|
+
+- 내 컴퓨터의 8000번 포트에서 실행 중인 서비스에 게시글 목록의 2페이지를 요청
+
+<br>
+
+### 3. HTTP 요청의 구조
+
+```HTTP
+POST /posts/ HTTP/1.1
+Host: localhost:8000
+Content-Type: application/x-www-form-urlencoded
+Cookie: sessionid=example123
+
+title=Hello&content=My+first+post
+```
+
+**메서드 : 어떤 작업을 요청하는가?**
+
+|메서드|일반적인 의미|게시판 예시|
+|---|---|---|
+|`GET`|자원 조회|게시글 조회|
+|`POST`|데이터 제출 또는 작업 실행|게시글 작성|
+|`PUT`|대상 자원의 표현 전체 교체|게시글 전체 교체|
+|`PATCH`|대상 자원의 일부 수정|게시글 제목 수정|
+|`DELETE`|대상 자원 삭제|게시글 삭제|
+
+- 메서드만 쓴다고 해당 작업이 자동으로 실행되지는 않음
+- Django 뷰에서 그 메서드에 맞는 동작을 구현해야 함
+
+**헤더: 요청을 설명하는 부가 정보**
+
+```HTTP
+Content-Type: application/json
+Accept: application/json
+```
+
+- 헤더에는 데이터 형식, 인증 정보, 쿠키 등 **요청을 처리하는 데 필요한 정보가 들어감**
+- `Content-Type`: "내가 보내는 본문은 JSON이다."
+- `Accept`: "응답은 JSON 형식으로 받고 싶다"
+  - 다만 `Accept`를 보냈다고 서버가 반드시 해당 형식으로 응답하는 것은 아님. 서버가 지원하고 처리하도록 구현되어 있어야 함
+
+**본문: 실제로 전달하는 데이터**
+
+```HTTP
+Content-Type: application/x-www-form-urlencoded
+
+title=Hello&content=My+first+post
+
+# JSON 형태의 본문
+Content-Type: application/json
+
+{"title": "Hello", "content": "My first post"}
+```
+
+- 게시글 작성이나 로그인처럼 서버에 데이터를 제출할 때 본문 사용
+
+<br>
+
+### 4. `request` 는 요청 정보를 담은 객체
+
+```python
+# views.py
+
+def post_list(request):
+  ...
+```
+
+|속성|의미|
+|---|---|
+|`request.method`|요청 메서드|
+|`request.path`|요청 경로|
+|`request.GET`|URL 쿼리 매개변수|
+|`request.POST`|POST 요청의 일반적인 폼 데이터|
+|`request.body`|요청 본문의 원시 바이트|
+|`request.headers`|요청 헤더|
+|`request.COOKIES`|요청에 포함된 쿠키|
+|`request.FILES`|업로드된 파일
+
+예시 요청:
+
+```HTTP
+POST /posts/?category=python HTTP/1.1
+Content-Type: applcation/x-www-form-urlencoded
+
+title=Django
+```
+
+```python
+request.method # POST
+request.GET.get('category') # python
+request.POST.get('title') # Django 
+```
+
+<br>
+
+### 5.  HTTP 응답이 구조
+
+```HTTP
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+
+<h1>게시글 목록</h1>
+```
+
+- `200` : 요청을 성공적으로 처리했음을 알려주는 상태 코드
+- `Content-Type`: 본문은 UTF-8로 인코딩한 HTML
+- `<h1>게시글 목록</h1>` : 브라우저가 해석해서 화면에 표시할 내용
+
+Django에서도 다음 코드로 비슷한 응답 생성
+
+```python
+from django.http impprt HttpResponse
+
+def hello(request):
+  return HttpResponse("<h1>안녕하세요</h1>")
+```
+
+JSON 응답은 `JsonReponse`로 생성
+
+```python
+from django.http import JsonResponse
+
+def post_detail(request):
+  return JspnResponse({
+    "id": 1,
+    "title": "Http 공부",
+  })
+```
+
+- **HTTP는** HTML만 주고받는 규칙이 아님. JSON, 이미지, 파일 등 **다양한 데이터 전달**
+
+<br>
+
+### 6. 상태 코드는 결과의 종류를 알려줌
+
+|범위|의미|대표 예시|
+|---|---|---|
+|`1xx`|처리 과정에 관한 정보|`100 Continue`|
+|`2xx`|성공|`200 OK`, `201 Created`|
+|`3xx`|리다이렉트 또는 캐시 관련 처리|`302 Found`, `304 Not Modified`|
+|`4xx`|요청 내용이나 접근 조건 등의 문제|`400`, `403`, `404`|
+|`5xx`|서버가 요청 처리에 실패|`500`, `503`|
+
+<br>
+
+### 7. 요청 하나가 Django 안에서 처리되는 과정
+
+1. URL 설정 : 어떤 뷰를 실행할지 결정
+2. 뷰 : 요청을 처리하고 응답을 반환
+3. 모델 : 데이터베이스의 데이터를 다룸
+4. 템플릿 : 데이터를 넣어 HTML로 만듦
+5. 미들웨어 : 여러 요청에 공통으로 필요한 기능 처리. (세션, 인증, CSRF 보호 등)
+
+<br>
+
+### 8. HTTP는 무상태
+
+HTTP는 기본적으로 **각 요청 사이의 사용자 상태를 자동으로 기억하지 않음**
+
+```txt
+첫 번째 요청 : 로그인
+두 번째 요청 : 내 게시글 조회
+```
+
+두 번째 요청이 왔을 때, **서버는 그 요청에 담긴 정보를 이용**해 **누구의 요청인지 다시 확인**
+
+웹에서는 흔히 쿠키와 세션을 사용
+
+**쿠키는 브라우저가 저장하고, 조건에 맞는 요청에 함께 보내는 데이터**
+
+```HTTP
+Set-Cookie: seesionid=abc123; HttpOnly; Path=/
+```
+
+서버가 위 헤더를 응답에 넣으면 브라우저가 쿠키를 저장할 수 있음 -> 이후 클라이언트의 요청에서는 다음처럼 전송
+
+```HTTP
+Cookie: sessionid=abc123
+```
+
+```일반 텍스트
+브라우저: 세션 ID를 쿠키로 보관 (요청에 포함)
+
+서버 : 세션 ID로 저장된 세션 조회 (로그인한 사용자 확인)
+```
+
+<br>
+<hr>
+<br>
+
+## 6. GET Method 상세
+
+GET Method는 HTTP Method 중 하나로, **클라이언트가 서버에 특정 리소스(데이터)의 조회를 요청**하기 위해 사용하는 HTTP 요청 방식
+
+![GET 요청 동작 과정](./images/22_GET%20요청%20처리%20과정.png)
+
+<br>
+
+### GET Method 특징
+
+**1. 데이터 전송 방식**
+
+GET 요청에서는 일반적으로 **[URL의 쿼리 문자열(Query String)](./images/23_GET%20요청%20Query%20String%20.png)을 통해 클라이언트가 서버에 데이터를 전달**
+
+Django에서는 **View 함수**의 매개변수이 **`request` 객체를 통해 전달받은 쿼리 문자열의 데이터에 접근**할 수 있음
+- `request.GET` 은 URL의 쿼리 문자열을 Key-Value 형태로 관리하는 `QueryDict` 객체
+
+```python
+def search(request):
+  title = request.GET.get('title')
+  content = request.GET.get('content')
+```
+
+<br>
+
+**2. 데이터 전송량의 제한**
+
+**GET 요청**은 일반적으로 URL을 통해 데이터를 전달하기 때문에 **대량의 데이터를 전송하기에 적합하지 않음**
+
+<br>
+
+**3. 브라우저 히스토리**
+
+브라우저에서 GET 요청을 통해 페이지를 이동하면 요청 URL이 브라우저의 방문 기록에 남을 수 있음
+
+쿼리 문자열 역시 URL의 일부이므로 함께 기록될 수 있다.
+
+```txt
+/acounts/login/?username=id&password=1234
+```
+
+위와 같은 방식으로 요청을 전송하면 비밀번호가 URL에 노출되고 브라우저 방문 기록이나 서버 로그 등에 남을 수 있음
+
+따라서 비밀번호와 같은 **민감한 정보는 GET 요청의 쿼리 문자열을 통해 전송되지 않아야 함**
+
+<br>
+
+**4 캐싱 (Caching)**
+
+브라우저는 캐시 정책에 따라 GET 요청에 대한 응답을 로컬에 저장하고 재사용할 수 있다.
+- 모든 GET 요청의 응답이 캐싱되는 것은 아님
+- `Cache-Control` 등의 HTTP 헤더와 캐시 정책에 따라 달라짐
+
+![GET 요청 캐싱](./images/24_GET%20요청%20캐싱.png)
+
+- 페이지 로딩 시간 단축
+- 서버의 요청 처리 부담 감소
+- 네트워크 사용량 감소
+
+<br>
+
+**5. 안정성(Safe)과 멱등성(Idempotent)**
+
+|특징|설명|
+|---|---|
+|안정성 (Safe)|요청의 목적이 서버의 리소스 상태를 변경하는 것이 아님|
+|멱등성 (Idempotent)|**동일한 요청을 여러 번 전송**해도 **의도된 서버 상태에 미치는 효과가 동일**|
+
+<br>
+<hr>
+<br>
+
+## 7. POST Method
+
+POST Method는 HTTP Method 중 하나로, **클라이언트가 서버에 데이터를 전달하고 해당 데이터에 대한 처리를 요청**하기 위해 사용하는 HTTP 요청 방식
+
+**일반적으로 서버의 리소스 상태를 변경하는 작업에 사용**
+
+![POST 요청 동작 과정](./images/25_POST%20요청%20처리%20과정.png)
+
+<br>
+
+### POST Method  특징
+
+**1. 데이터 전송 방식**
+
+POST 요청에서는 일반적으로 [HTTP Request의 Body(본문)](./images/26_POST%20요청%20HTTP%20Request%20Body.png)를 통해 클라이언트가 서버에 데이터를 전달.
+
+Django에서는 HTML Form을 통해 전송된 POST 요청의 데이터에 `request.POST` 를 통해 접근할 수 있다.
+
+```python
+def create(request):
+  title = request.POST.get('title')
+  content = request.POST.get('content')
+```
+
+`request.POST` 는 POST 요청으로 전달된 폼 데이터를 Key-Value 형태로 관리하는 `QueryDict` 객체
+
+단, 모든 HTTP Body의 데이터가 `request.POST`에 저장되는 것은 아님
+
+|전송 데이터 형식|Django 접근 방법|
+|---|---|
+|HTML Form 데이터|`request.POST`|
+|업로드된 파일|`request.FILES`|
+|JSON 데이터|`request.body` 파싱해서 사용|
+
+<br>
+
+**2. 데이터 전송량의 제한**
+
+**POST 요청**은 HTTP Body를 통해 데이터를 전달하기 때문에 **GET 요청에 비해 더 많은 양의 데이터를 전송할 수 있다.**
+
+단, POST 요청의 데이터 전송량이 무제한인 것은 아님. (웹 서버 및 Django의 설정에 따라 요청 데이터의 크기 제한)
+
+<br>
+
+**3. 브라우저 히스토리**
+
+POST 요청은 데이터를 HTTP Body를 통해 전달하기 때문에 전송한 데이터가 URL에 노출되지 않으며 일반적인 브라우저 방문 기록에도 Body 데이터가 URL의 일부로 기록되지 않음
+
+<br>
+
+**4. 캐싱 (Caching)**
+
+POST 요청에 대한 응답은 일반적으로 브라우저에서 캐싱하여 재사용하지 않음
+
+<br>
+<hr>
+<br>
+
+## 8. CSRF (Cross-Site Request Forgery)
+
+**CSRF는 Cross-Site Request Forgery(교차 사이트 요청 위조)**의 약자로, **사용자가 자신의 의지와 관계 없이 특정 웹사이트에 공격자가 의도한 HTTP 요청을 유도**하는 웹 보안 공격 기법
+
+공격자가 사용자의 인증 정보를 직접 탈취하는 것이 아닌, 사용자가 이미 인증된 상태라는 점을 악용하여 **사용자의 권한으로 특정 작업을 수행하도록 만드는 공격**
+
+- 사용자가 작성하지 않은 게시글 생성
+- 사용자의 게시글 수정 및 삭제
+- 사용자 계정 정보 변경
+- 회원탈퇴
+- 사용자가 의도하지 않은 결제 및 송금
+
+### CSRF 공격이 가능한 이유
+
+![브라우저 쿠키와 세션](./images/27_브라우저%20쿠키와%20세션.png)
+
+Django 서버는 로그인에 성공한 사용자의 Session을 생성하고, 브라우저에 Session ID를 Cookie로 저장하도록 응답
+
+이후 브라우저는 Cookie의 전송 조건을 만족하는 HTTP 요청을 전송할 때 해당 Cookie를 자동으로 포함
+
+서버는 전달받은 Session ID를 통해 어떤 사용자가 요청을 전송했는지 식별
+
+CSRF 공격은 브라우저가 인증에 사용되는 Cookie를 HTTP 요청에 자동으로 포함할 수 있다는 특징을 악용
+
+<br>
+
+### CSRF 공격 과정
+
+![CSRF 공격 과정](./images/28_CSRF%20공격%20과정.png)
+
+1. 사용자가 정상적인 웹사이트에 로그인하여 인증된 상태를 유지
+2. **사용자가 공격자가 만든 악성 웹사이트에 접속**
+3. 악성 웹사이트가 **사용자의 브라우저를 통해** 정상 웹사이트에 **위조된 HTTP 요청을 전송하도록 유도**
+4. 브라우저가 Cookie 전송 조건에 따라 정상 웹사이트의 Session ID를 요청에 포함
+5. **서버는 Session ID를 확인하고 정상적으로 인증된 사용자의 요청이라고 판단**
+6. 사용자가 의도하지 않은 데이터 변경 작업이 수행
+
+<br>
+
+### CSRF Token
+
+**CSRF Token**은 **서버가 HTTP 요청의 위조 여부를 검증하기 위해 사용**하는 예측하기 어려운 보안 토큰
+
+Session ID만으로는 해당 요청이 정상적인 웹사이트에서 발생한 요청인지, 외부 웹사이트에서 유도한 요청인지 충분히 구분하기 어려움
+
+따라서 서버는 인증 정보뿐만 아니라 CSRF Token도 함께 검증
+
+|구분|역할|
+|---|---|
+|Session ID|어떤 사용자의 요청인지 식별|
+|CSRF Token|외부 사이트에서 위조한 요청인지 검증하는 데 사용|
+
+![CSRF Token 활용도](./images/29_CSRF%20Token%20역할.png)
+
+**브라우저의 동일 출처 정책(Same-Origin Policy)**으로 인해 일반적으로 **악성 웹사이트는 정상 웹사이트의 HTML 이나 Cookie에 저장된 CSRF 정보 직접 읽기 불가**
+
+<br>
+
+### csrf_token Template Tag
+
+Django에서 POST 요청을 전송하는 HTML Form에는 일반적으로 `csrf_token` Tag 작성
+
+```HTML
+<form action="{% url 'articles:create' %}" method="POST">
+  {% csrf_token %}
+
+  <div>
+      <label for="title">제목 :</label>
+      <input type="text" name="title" id="title">
+  </div>
+
+  <div>
+      <label for="content">내용 :</label>
+      <textarea name="content" id="content"></textarea>
+  </div>
+
+  <input type="submit" value="작성">
+</form>
+```
+
+`{% csrf_token %}` 은 Django Template이 렌더링 되는 과정에서 다음과 같은 HTML 태그로 변환됨
+
+```HTML
+<input type="hidden"
+       name="csrfmiddlewaretoken"
+       value="생성된_CSRF_Token">
+```
+
+|속성|설명|
+|---|---|
+|`type="hidden"`|브라우저 화면에 표시되지 않는 입력 요소|
+|`name="csrfmiddlewaretoken"`|서버에 전달되는 데이터의 Key|
+|`value`|서버가 제공한 CSRF Token|
+
+<br>
+<hr>
+<br>
+
+## 9. Redirect
+
+`redirect()` 는 Django에서 제공하는 Shortcut 함수 중 하나로, **클라이언트가 특정 URL로 새로운 HTTP 요청을 전송하도록 유도**하는 HTTP 응답을 생성하는 함수
+
+일반적으로 서버에서 데이터 생성, 수정, 삭제 등의 작업을 완료한 후 **클라이언트를 다른 페이지로 이동시키기 위해 사용**
+
+`redirect()` 는 서버에서 다른 View 함수를 직접 호출하는 것이 아닌, 클라이언트에게 새로운 URL로 다시 요청을 전송하도록 응답하는 함수
+
+<br>
+
+### `redirect()` 동작 과정
+
+```python
+def create(request):
+  title = request.POST.get('title')
+  content = request.POST.get('content')
+
+  article = Article(title=title, content=content)
+  article.save()
+
+  return redirect('articles:index')
+```
+[Redirect 동작 흐름](./images/30_redirect%20동작%20흐름.png)
+
+1. 클라이언트가 게시글 생성을 위해 POST 요청을 전송
+2. Django의 URL Routing을 통해 `create()` View 함수가 호출되고 DB에 게시글 저장
+3. `redirect()` 를 통해 `302 Found` 상태 코드와 **이동할 URL이 포함된 HTTP 응답을 반환**
+4. 클라이언트는 응답의 `Location` 헤더를 확인하여 **해당 URL로 새로운 GET 요청을 전송**
+5. Django는 다시 URL Routing을 수행하고 `index()` View 함수를 호출
+6. `index()` 에서 전체 게시글을 조회하고 Template을 렌더링하여 클라이언트에게 응답
+
+즉, **위의 과정에서는 두 번읜 HTTP 요청과 두 번의 HTTP 응답이 발생**
+
+<br>
+
+### `render()`과 `redirect()` 차이
+
+![render & redirect](./images/31_render%20vs%20redirect.png)
+
+|구분|`render()`|`redirect()`|
+|---|---|---|
+|사용 목적|Template 렌더링|다른 URL로 요청 유도|
+|반환 객체|`HttpResponse`|`HttpResponseRedirect` (기본값)|
+|기본 상태 코드|200 OK|302 Found|
+|브라우저 URL|유지|대상 URL로 변경|
+|새로운 HTTP 요청|발생하지 않음|발생함|
+|URL Routing 재수행|X|O|
+|Content 전달|가능|직접 전달 불가능|
+|주요 사용 시점|페이지 조회, 폼 표시|데이터 변경 완료 이후|
+
+<br>
+
+### POST 요청 이후 `redirect()` 사용하는 이유
+
+POST 요청을 통해 DB에 데이터를 생성한 이후 `render()` 사용하면 브라우저의 새로고침으로 인해 동일한 POST 요청이 다시 전송될 수 있음
+
+**1. render()`를 사용하는 경우 -- 바람직하지 못한 방법**
+
+```python
+def create(request):
+  title = request.POST.get('title')
+  content = request.POST.get('content')
+
+  article = Article(title=title, content=content)
+  article.save()
+
+  articles = Article.objects.all()
+
+  context = {
+    'articles': articles
+  }
+
+  return render(request, 'articles/index.html', context)
+```
+
+- 전체 게시글 조회 화면이 표시되지만 브라우저의 URL은 `/artlces/create/`로 유지된다. 이 상태에서 새로고침하면 브라우저가 Form을 재제출을 요청할 수 있으며, 사용자가 이를 승인하면 동일한 게시글이 중복 생성될 수 있다.
+
+**2. `redirect()` -- 권장 방식**
+
+```python
+def create(request):
+  title = request.POST.get('title')
+  content = request.POST.get('content')
+
+  article = Article(title=title, content=content)
+  article.save()
+
+  return redirect('articles:index')
+```
+
+- POST 요청을 처리한 이후 새로운 GET 요청을 전송하도록 유도. 따라서 이동한 페이지에서 새로고침하더라도 전체 게시글을 조회하는 GET 요청만 다시 발생
+
+<br>
+
+### PRG(Post-Redirect-Get) 패턴
+
+POST 요청을 처리한 이후 redirect 응답을 반환하여 클라이언트가 새로운 GET 요청을 전송하도록 유도하는 웹 개발 패턴
+
+![PRG (Post-Redirect-Get)](./images/32_PRG%20패턴.png)
+
+<br>
+<hr>
+<br>
+
+## 10. Cache (캐시)
+
+**Cache**는 데이터를 다시 요청하거나 연산할 때 발생하는 시간과 비용을 줄이기 위해, **이전에 조회하거나 처리한 데이터를 임시로 저장하는 저장 공간 또는 기술**
+
+**동일한 데이터가 필요한 경우** 원본 데이터에 다시 접근하거나 동일한 연산을 반복하지 않고, **Cache에 저장된 데이터를 재사용**한다.
+
+이러한 방식으로 데이터를 저장하고 재사용하는 행위를 Caching(캐싱) 이라고 한다.
+
+|용어|의미|
+|---|---|
+|Cache|데이터를 임시로 저장하는 공간 또는 저장된 데이터|
+|Caching|데이터를 Cache에 저장하고 재사용하는 기술|
+|Cache Data|Cache에 저장된 데이터|
+
+<br>
+
+### Cache를 사용하는 이유
+
+동일한 게시글 조회 요청이 100번 발생하면 별도의 캐싱이 없는 경우 Database 조회 작업도 100번 수행될 수 있음
+
+사용자가 증가할수록 서버와 Database의 부담이 증가하게 된다
+
+**Cache를 사용하는 경우**
+![Cache 사용성](./images/33_Cache%20사용성.png)
+
+최초 요청에서는 Database에 접근하여 데이터를 조회하고, 조회한 결과를 Cache에 저장
+
+이후 동일한 데이터에 대한 요청이 발생하면 Database에 접근하지 않고 Cache에 저장된 데이터 반환가능
+
+- 데이터 조회 및 응답 시간 단축
+- 서버의 연산 부담 감소
+- Database 접근 횟수 감소
+- 네트워크 사용량 감소 (캐시의 위치에 따라)
+- 동시에 처리할 수 있는 요청 수 증가
+
+<br>
+
+### Cache의 주요 개념
+
+**1. Cache Hit (캐시 적중)**
+
+요청한 데이터가 Cache에 존재하고 재사용할 수 있는 상태인 경우를 의미
+
+원본 데이터에 다시 접근하지 않고 Cache에 저장된 데이터를 사용
+
+<br>
+
+**2. Cache Miss (캐시 미스)**
+
+요청한 데이터가 Cache에 존재하지 않거나 재사용할 수 없는 경우 의미
+
+원본 데이터에 접근하여 데이터를 가져오고, 필요한 경우 해당 데이터를 Cache에 저장
+
+<br>
+
+**3. Cache Hit Ratio (캐시 적중률)**
+
+전체 Cache 조회 횟수 중 Cache Hit가 발생한 비율 의미
+
+<br>
+
+**4. TTL (Time To Live)**
+
+Cache에 저장된 데이터가 유효한 상태로 유지되는 시간 의미
+
+<br>
+
+**5. Cache Invalidation (캐시 무효화)**
+
+Cache에 저장된 데이터가 더 이상 유효하지 않을 때 해당 데이터를 삭제하거나 사용할 수 없도록 처리하는 작업
+
+예를 들어 사용자가 게시글을 수정하면 Database의 게시글 내용은 변경되지만 Cache에는 수정 이전의 데이터가 남아 있을 수 있다.
+
+이러한 문제를 방지하기 위해 기존 Cache를 무효화하거나 갱신하는 작업 필요
+
+<br>
+
+### Cache 종류
+
+|종류|저장 대상|주요 목적|
+|---|---|---|
+|CPU Cache|명령어, 데이터|CPU의 메모리 접근 시간 단축|
+|Brower Cache|이미지, CSS, JS, HTTP 응답|서버 요청 및 다운로드 감소|
+|CDN Cache|정적 리소스, HTTP 응답|원본 서버 접근 및 전송 지연 감소|
+|Application Cache|DB 조회 결과, 연산 결과|서버의 연산 및 DB 접근 감소|
+|Database Cache|데이터 페이지, 인덱스 등|디스크 접근 감소|
+
+<br>
+
+### Brower Cache (브라우저 캐시)
+
+Brower Cache는 **브라우저가 서버로부터 전달받은 HTTP 응답을 저장**하고, 이후 동일한 리소스가 필요한 경우 이를 **재사용**하는 기술
+
+**HTTP Cache 관련 Header**
+
+서버는 HTTP Response Header를 통해 브라우저에 캐시 정책을 전달 가능
+
+```http
+HTTP/1.1 200 OK
+Content-Type: text/css
+Cache-Control: max-age=3600
+```
+
+|Header 및 지시어|설명|
+|---|---|
+|`Cache-Control: max-age`|캐시의 유효 기간 지정|
+|`Cache-Control: no-cache`|재사용하기 전에 서버에 유효성 검증 필요|
+|`Cache-Control: no-store`|응답을 Cache에 저장하지 않도록 지시|
+|`Cache-Control: private`|공유 Cache에는 저장하지 않도록 지시|
+|`Expires`|응답의 만료 시점 지정|
+|`ETag`|리소스의 버전을 식별하는 값|
+|`Last-Modified`|리소스가 마지막으로 수정된 시점|
+
+<br>
+
+### Application Cache (애플리케이션 캐시)
+
+Application Cache는 **애플리케이션 서버에서 데이터 조회 결과나 연산 결과 등을 저장하고 재사용**하는 기술
+
+Brower Cache와 달리 클라이언트가 서버에 HTTP 요청을 전송하더라도, 서버 내부에서 Cache를 활용하여 Database 접근이나 연산을 생략할 수 있다.
+
+[Application Cache 예시](./images/34_Application%20Cache%20예시.png)
+
+<br>
+
+### Django의 Cache FrameWork
+
+Django는 애플리케이션에서 캐싱을 사용할 수 있도록 자체적으로 Cache Framework 제공
+
+**1. Cache 설정**
+
+```python
+# settings.py 
+CACHES = {
+  'default': {
+    'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+    'LOCATION': 'articles-cache',
+    'TIMEOUT': 60,
+  }
+}
+```
+
+|설정|설명|
+|---|---|
+|`default`|기본적으로 사용할 Cache 설정의 이름|
+|`BACKEND`|Cache 데이터를 저장하고 관리하는 방식|
+|`LOCATION`|Cache 저장소를 식별하기 위한 값|
+|`TIMEOUT`|기본 Cache 유효 기간 (초 단위)|
+
+- 위 설정은 별도의 Redis 설치 없이 애플리케이션 프로세스의 메모리의 Cache 저장소로 사용하는 예시
+
+<br>
+
+**2. Cache API**
+
+Django는 Cache 데이터를 생성, 조회, 삭제할 수 있는 API를 제공
+
+```python
+from django.core.cache import cache
+```
+
+|메서드|설명|
+|---|---|
+|`cache.set(key, value, timeout)`|Cache에 데이터 저장|
+|`cache.get(key)`|Cache에 저장된 데이터 조회|
+|`cache.delete(key)`|특정 Cache 데이터 삭제|
+|`cache.clear()`|해당 Cache 저장소의 모든 데이터 삭제|
+|`cache.add(key.value)`|해당 Key가 존재하지 않은 경우에만 저장|
+|`cache.get_or_set(key, default)`|데이터가 없으면 기본값으로 저장하고 반환|
+
+- Cache는 일반적으로 Key-Value 형태로 데이터를 관리
+
+```python
+# Cache에 데이터 저장 (60초 동안 유지)
+cache.set('username', 'django', timeout=60)
+
+# Cache에 저장된 데이터 조회
+username = cache.get('username')
+
+print(username) # django
+
+# Cache 데이터 삭제
+cache.delete('username')
+
+print(cache.get('username')) # None
+```
+
+<br>
+
+### Cache의 장단점
+
+|구분|내용|
+|---|---|
+|장점|데이터 조회 속도 향상|
+|장점|Database 접근 횟수 감소|
+|장점|서버의 연산 부담 감소|
+|장점|서버의 처리량 향상|
+|단점|원본 데이터와의 정합성 문제|
+|단점|추가적인 메모리 및 저장 공간 필요|
+|단점|Cache 만료 및 무효화 관리 필요|
+|단점|시스템 구조와 관리 복잡도 증가|
