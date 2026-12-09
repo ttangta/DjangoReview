@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}
+  <title>새로운 게시글 생성 페이지</title>
+{% endblock title %}
+
+{% block content %}
+  <h1>새로운 게시글 생성</h1>
+
+  <form action="{% url "articles:create" %}" method="POST">
+    {% comment %} DB의 데이터를 조작하는 POST 요청이기 때문에 csrf token 포함 {% endcomment %}
+    {% csrf_token %}
+    <div>
+      <label for="title">제목: </label>
+      <input type="text" id="title" name="title">
+    </div>
+
+    <div>
+      <label for="content">내용: </label>
+      <textarea id="content" name="content"></textarea>
+    </div>
+
+    <input type="submit" value="게시글 생성">
+  </form>
+  <form action="{% url "articles:index" %}" method="GET">
+    <input type="submit" value="메인 페이지 이동">
+  </form>
+
+{% endblock content %}

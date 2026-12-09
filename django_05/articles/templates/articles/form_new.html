@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}
+  <title>Django Form을 통한 게시글 생성 Form 제공</title>
+{% endblock title %}
+
+{% block content %}
+  <h1>게시글 생성</h1>
+  <form action="{% url "articles:create" %}" method="POST">
+    {% csrf_token %}
+    {{ form }}
+    <input type="submit" value="게시글 생성">
+  </form>
+  <form action={% url "articles:index" %}>
+    <input type="submit" value="메인 페이지 이동">
+  </form>
+{% endblock content %}

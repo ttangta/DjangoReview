@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}
+  <title>게시글 메인 페이지</title>
+{% endblock title %}
+
+{% block content %}
+  <h1>전체 게시글 조회</h1>
+  <form action="{% url "articles:new" %}" method="GET">
+    <input type="submit" value="게시글 작성">
+  </form>
+
+  {% for article in articles %}
+    <div>
+      <h3>{{ article.id }}번째 게시글</h3>
+      <a href="{% url "articles:detail" article.id %}"><p>글 제목: {{ article.title}}</p></a>
+      <p>내용: {{ article.content}}</p>
+      <hr>
+    </div>
+  {% endfor %}
+{% endblock content %}

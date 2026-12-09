@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}
+  <title>{{ article.id }} 번째 게시글 수정</title>
+{% endblock title %}
+
+{% block content %}
+  <h3>{{ article.id}}번째 게시글 수정</h3>
+
+  <form action="{% url "articles:update" article.id%}" method="POST">
+    {% csrf_token %}
+    <div>
+      <label for="title">제목: </label>
+      <input type="text" id="title" name="title" value="{{article.title}}">
+    </div>
+
+    <div>
+      <label for="content">내용: </label>
+      <textarea id="content" name="content">{{ article.content}}</textarea>
+    </div>
+
+    <input type="submit" value="게시글 수정">
+  </form>
+
+  <form action="{% url "articles:index" %}" method="GET">
+    <input type="submit" value="메인 페이지 이동">
+  </form>
+{% endblock content %}
