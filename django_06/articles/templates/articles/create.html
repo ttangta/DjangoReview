@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% load static %}
+
+{% block title %}
+  <title>새로운 게시글 작성</title>
+{% endblock title %}
+
+{% block style %}
+  <link rel="stylesheet" href="{% static 'stylesheets/style.css' %}">
+{% endblock style %}
+
+{% block content %}
+
+  <h1>게시글 작성</h1>
+
+  <div>
+    <form action="{% url "articles:create" %}" method="POST" enctype="multipart/form-data">
+      {% csrf_token %}
+
+      {{form}}
+
+      <button type="submit">게시글 생성</button>
+      <button type="button" onclick="location.href='{% url "articles:index" %}'">메인페이지 이동</button>
+    </form>
+  </div>
+
+{% endblock content %}
+
