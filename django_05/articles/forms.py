@@ -1,8 +1,20 @@
-# Django Form 클래스를 관리하는 파일
-
 from django import forms
 
-# 게시글 입력 데이터를 관리하기 위한 Form 클랴스
+from .models import Article
+
+# 1. Django Form
 class ArticleForm(forms.Form):
-    title = forms.CharField(max_length=10, label='제목', required=True)
-    content = forms.CharField(widget=forms.Textarea, label='내용', required=True)
+    title = forms.CharField(max_length=10, label='제목')
+    content = forms.CharField(widget=forms.Textarea, label='내용')
+
+# 2. Django ModelForm
+class ArticleModelForm(forms.ModelForm):
+    class Meta:
+        model = Article
+        fields = ('title', 'content',)
+
+        labels = {
+            'title': '제목',
+            'content': '내용'
+        }
+    

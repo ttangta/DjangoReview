@@ -10,8 +10,9 @@
 <hr>
 <br>
 
-## 2. Django Form
+## 2. Django Form & ModelForm
 
+<<<<<<< HEAD
 **Django Form**은 사용자로부터 데이터를 **입력받기 위한 입력 필드를 정의** (필드 직접 정의)하고, 전달받은 데이터의 유효성을 검증 및 정제하기 위한 클래스
 
 Django의 `django.forms.Form` 클래스를 상속받아 사용하며, **Model Class와 독립적**으로 정의할 수 있다.
@@ -32,17 +33,46 @@ Django의 `django.forms.Form` 클래스를 상속받아 사용하며, **Model Cl
 |유효성 검증|입력 데이터가 정의된 규칙에 부합하는지 확인|
 |데이터 정제|입력 데이터를 적절한 Python 자료형으로 변환 및 정제|
 |에러 관리|유효성 검증 실패 시 에러 메시지 관련 및 출력|
+=======
+Django에서 제공하는 **Form**과 **ModelForm** 은 **클라이언트로부터 입력받는 데이터를 관리하고 유효성을 검증**하기 위한 클래스
+
+두 클래스 **모두 HTML 입력 양식 생성과 데이터 유효성 검증 기능**을 제공.
 
 <br>
 
-### Django Form Class 정의
+### Django Form
 
+Djnago Form은 **클라이언트로부터 입력받은 데이터의 형식과 유효성 검증 규칙을 정의**하고, 이를 기반으로 **HTML 입력 양식을 생성하거나 전달받은 데이터를 검증**하는 클래스
+
+`django.forms.Form` 클래스를 상속받아 정의하며, 개발자가 **필요한 필드와 유효성 검증 규칙을 직접 작성**
+>>>>>>> 59b0072 (Django Model Form)
+
+<br>
+
+### Django Form의 주요 역할
+
+<<<<<<< HEAD
+=======
+|역할|설명|
+|---|---|
+|입력 필드 정의|클라이언트로부터 입력받을 데이터의 종류 정의|
+|HTML 입력 양식 생성|정의된 필드를 기반으로 HTML 요소 생성|
+|유효성 검증|입력받은 데이터가 정의된 조건을 만족하는지 검증|
+|데이터 정제|입력 데이터를 적절한 Python 자료형으로 변환 및 정제|
+|오류 관리|유효성 검증 실패 시 오류 메시지 관리|
+
+<br>
+
+#### Django Form 정의 방법
+
+>>>>>>> 59b0072 (Django Model Form)
 ```python
+# 앱 디렉터리 내부 fomrs.py 파일 생성
 # articles/forms.py
-
 from django import forms
 
 class ArticleForm(forms.Form):
+<<<<<<< HEAD
   title = forms.CharField(
     label = '제목',
     max_length = 10,
@@ -181,13 +211,276 @@ Django Form은 **정의된 Field를 기반**으로 해당 **데이터를 적절�
   }
 
 # 3. 정제된 데이터 사용법
-if form.is_valid():
-  title = form.cleaned_data['title']
-  content = form.cleaned_data['content']
+=======
+  title = forms.CharField(max_length = 10)
+  content = forms.CharField(widget=forms.Textarea)
 ```
+
+- Form Class에 정의한 필드명은 기본적으로 HTML 입력 요소의 `name` 속성값으로 사용
+- Django Form은 HTML <code>&lt;form&gt;</code> 태그 자체나 제출 버튼까지 자동으로 생성하지 않음
 
 <br>
 
+#### Django Form의 HTML 입력 양식 생성
+
+**View 함수**에서 **Form Class의 인스턴스를 생성**하고 **Template으로 전달**
+
+
+```python
+# articles/views.py
+from django.shortcuts import render
+from .forms import ArticleForm
+
+def new(request):
+  form = ArticleForm()
+
+  context = {
+    'form': form,
+  }
+
+  return render(reqeust, 'articles/create.html', context)
+```
+
+![Djnago Form 객체 Template에서 사용 결과](./images/02_Django%20Form%20렌더링.png)
+
+<br>
+
+#### Django Form의 데이터 유효성 검증 및 저장
+
+클라이언트가 **입력 양식을 제출**하면 View 함수에서 **전달받은 데이터를 기반으로 Form 객체를 생성**
+
+```python
+# article/views.py
+from django.shortcuts import render, redirect
+from .forms import ArticleForm
+from .models import Article
+
+def create(request):
+  # 클라이언트로부터 전달받은 데잉터를 기반으로 Bound Form 객체 생성
+  form = ArticleForm(request.POST)
+
+  # 데이터 유효성 검증 (Form Class 필드에 정의된 규칙에 따라 검증 수행)
+  if form.is_valid():
+    # 정제된 데이터 추출 : cleaned_data
+    #title = form.cleaned_data['title'] # title에 대한 값이 존재하지 않는 경우 에러 발생
+    title = form.cleaned_data.get('title')
+    content = form.cleaned_data.get('content')
+
+    # Model Instance 생성
+    article = Article(title=title, content=content)
+
+    # DB에 데이터 저장
+    article.save()
+
+    return redirect('articles:detail', article.pk)
+  
+  # 유효성 검증 실패 시 기존 입력 데이터와 에러 정보를 가지고 있는 Bound Form 객체를 Context를 통해 Template으로 다시 전달
+  context = {
+    'form': form
+  }
+
+  return render(request, 'articles/new.html', context)
+```
+
+- **Django Form**은 **Model Class와 자동으로 연결되어 있지 않음**
+- **데이터베이스에 데이터를 저장하려면** 개발자가 직접 **`cleaned_data` 에서 데이터를 추출**하고 **Model Instance를 생성한 후 저장**
+- [Django Form DB 데이터 저장 흐름](./images/03_Django%20Form%20활용%20DB%20데이터%20저장%20동작.png)
+
+<br>
+
+#### Django Form을 사용하는 경우
+
+Django Form은 반드시 데이터베이스 저장을 목적으로 하지 않아도 됨
+
+- 로그인 입력 양식
+- 검색 기능
+- 데이터 필터링
+- 비밀번호 확인
+- 계산기 기능
+- 외부 API에 전달할 데이터 검증
+
+이처럼 **Model Class와 독립적으로 입력 데이터를 관리**하고자 할 때 사용 적합
+
+<br>
+<br>
+
+### Django ModelForm
+
+**Django ModelForm**은 **Model Class 기반**으로 **Form Field를 자동으로 생성**하고, **입력 데이터의 유효성 검증 및 Model Instance의 생성·수정**을 편리하게 처리할 수 있도록 제공되는 클래스
+
+`django.forms.ModelForm` 클래스를 상속받아 정의
+
+일반 Form과 달리 **Model Class에 정의된 필드 정보를 활용**하기 때문에 개발자가 모든 Form Field를 정의할 필요 없음
+
+<br>
+
+#### Django ModelForm의 주요 역할
+
+|역할|설명|
+|---|---|
+|입력 필드 자동 정의|Model Field를 기반으로 Form Filed 생성|
+|HTML 입력 양식 생성|생성된 Form Field 기반으로 HTML 요소 생성|
+|유효성 검증|Form의 검증 및 적용 가능한 Model 검증 수행|
+|데이터 정제|입력 데이터를 적절한 Python 자료형으로 변환 및 정제|
+|오류 관리|유효성 검증 실패 시 오류 메시지 관리|
+|Model Instance 관리|Model Instance 생성 및 수정|
+|DB 저장 지원|`save()` 메서드를 통한 데이터 저장|
+
+<br>
+
+#### Django ModelForm 정의 방법
+
+```python
+# Model Form이 기반으로 하는 Model Class
+# articles.models.py
+from django.db import models
+
+class Article(models.Model):
+  title = models.CharField(max_length=10)
+  content = models.TextField()
+  created_at = models.DateTiemField(auto_now_add=True)
+  updated_at = models.DateTiemField(auto_now=True)
+```
+
+```python
+# Article Model Class 기반으로 Model Form 정의
+# articles.forms.py
+from django import forms
+from .models import Article
+
+class ArticleModelForm(forms.ModelForm):
+
+  class Meta:
+    model = Article
+    fields = '__all__'
+```
+
+일반 Form과 달리 `title`, `content` 필드를 직접 작성하지 않아도 됨
+
+Django가 Model Class에 정의된 필드 정보를 기반으로 적절한 Form Field를 생성
+
+[Model Form Field 생성 방식](./images/04_Model%20From%20Field%20생성%20방식.png)
+
+<br>
+
+#### Meta Class
+
+ModelForm 내부에서 정의하는 **`Meta` 클래스**는 **ModelForm의 동작에 필요한 설정 정보를 정의**하는 내부 클래스
+
+**model**
+
+```python
+model = Article
+```
+
+Article Model Class에 정의된 필드 정보를 기반으로 Form Field 생성
+
+**fields**
+
+```python
+fields = '__all__'
+
+# 필요한 필드만 직접 지정
+fields = ('title', 'content',)
+```
+
+**exclude**
+
+```python
+exclude = ['user']
+```
+
+Model Form 입력 필드에 포함시키지 않기
+
+<br>
+
+**주요 Meta 옵션**
+
+|옵션|역할|
+|---|---|
+|`model`|참조할 Model Class 지정|
+|`fields`|포함할 필드 지정|
+|`exclude`|제외할 필드 지정|
+|`widgets`|HTML 입력 요소의 표현 방식 전달|
+|`labels`|필드의 라벨 설정|
+|`help_texts`|필드의 도움말 설정|
+|`error_messages`|유효성 검증 오류 메시지 설정|
+
+Model Class 내부에서 `auto_now_add=True` 또는 `auto_now=True` 가 설정된 필드는 내부적으로 `editable=False` 가 적용되므로 ModelForm의 자동 필드 생성 대상에서 제외
+
+<br>
+
+#### ModelForm의 HTML 입력 양식 생성
+
+일반 Form과 동일하게 ModelForm Class Instance 생성하고 Template으로 전달
+
+```python
+# views.py
+def new(request):
+  form = ArticleModelForm()
+
+  context = {
+    'form': form
+  }
+
+  return render(request, 'articles/new.html', context)
+```
+
+Form을 Template에 전달 Template에서 사용하는 방법 자체는 일반 Form과 동일
+
+다만 일반 Form은 개발자가 직접 정의한 Form Field를 기반으로 HTML 입력 양식 생성, ModelForm은 Model Class에서 자동으로 생성한 Form Field를 활용
+
+<br>
+
+#### ModelForm의 데이터 유효성 검증 및 저장
+
+```python
+# articles/views.py
+
+from django.shortcuts import render, redirect
+from .forms import ArticleModelForm
+
+def create(request):
+  # Bound Form 객체 생성
+  form = ArticleModelForm(request.POST)
+
+  # 데이터 유효성 검증
+  if form.is_valid():
+
+    # Model Instance를 DB에 저장
+    # 일반 Form과 달리 데이터를 추출할 필요 없음
+    article = form.save()
+
+    return redirect('articles:detail', article.pk)
+  
+  contenxt = {
+    'form': form
+  }
+
+  return render(request, 'articles/new.html', context)
+```
+
+- ModelForm은 유효성 검증 과정에서 정제된 데이터를 기반으로 연결된 Model Instance 구성
+- `save()`를 호출하면 해당 인스턴스가 데이터베이스에 저장
+- [Django ModelForm 데이터 저장 흐름](./images/05_ModelForm%20DB%20데이터%20저장%20동작.png)
+
+<br>
+
+#### ModelForm의 `save()` 메서드
+
+**1. `save()`**
+
+유효성 검증을 통과한 데이터를 기반으로 Model Instance를 데이터베이스에 저장하고 해당 인스턴스를 반환
+
+```python
+>>>>>>> 59b0072 (Django Model Form)
+if form.is_valid():
+  article = form.save()
+```
+
+기본적으로 `commit=True` 적용되어 있음
+
+<<<<<<< HEAD
 ### 에러 관리 : `errors`
 
 유효성 검증 과정에서 발생한 에러 정보를 `errors` 속성을 통해 관리
@@ -387,11 +680,102 @@ def create(request):
   즉, Django Form이 특정 Model에 종속되지 않는다는 것과 Model을 사용하지 않는다는 의미가 아니라, **Form의 구조를 특정 Model에 기반하여 정의하지 않아도 된다**는 의미
 
 </details>
+=======
+**2. `save(commit=False)`**
+
+**Model Instance를 반환하지만 데이터베이스에는 아직 저장하지 않음**
+
+클라이언트로부터 **입력받지 않은 데이터를 서버에서 추가하거나, 저장하기 전에 Model Instance를 수정해야할 때 사용**
+
+```python
+if form.is_valid():
+
+  # 아직 DB에 저장하지 않음
+  article = form.save(commit=False)
+
+  # 현재 로그인한 사용자를 작성자로 지정
+  article.user = request.user
+
+  # DB에 최종 저장
+  article.save()
+```
+
+![form.save() vs form.save(commit=False)](./images/06_ModelForm%20save%20commit%20옵션별%20흐름.png)
 
 <br>
-<hr>
+
+#### ModelForm을 통한 데이터 수정
+
+ModelForm은 새로운 Model Instance의 생성뿐만 아니라 **기존 Model Instance의 수정도 지원**
+
+**GET 요청: 기존 데이터를 포함한 입력 양식 생성**
+
+```python
+article = get_object_or_404(Article, pk=article_pk)
+
+form = ArticleModelForm(instance=article)
+```
+
+기존 Model Instance의 데이터를 기반으로 입력 양식의 초기값을 설정
+
 <br>
 
+**POST 요청: 기존 데이터 수정**
+
+```python
+article = get_object_or_404(Article, pk=article_pk)
+
+form = ArticleModelForm(request.POST, instance=article)
+
+if form.is_valid():
+  form.save()
+```
+
+`instance`에 기존 Model Instance를 전달했기 때문에 새로운 게시글을 생성하는 것이 아닌 조회된 기존 `article` 수정
+
+
+|객체 생성 방법|동작|
+|---|---|
+|`ArticleModelForm`|빈 입력 양식 생성|
+|`ArticleModelForm(instance=article)`|기존 데이터를 포함한 입력 양식 생성|
+|`ArticleModelForm(request.POST)`|입력받은 데이터 검증 및 신규 생성 준비|
+|`ArticleModelForm(request.POST, instance=article)`|입력받은 데이터 검증 및 기존 데이터 수정 준비|
+
+<br>
+
+#### Django ModelForm을 사용하는 경우
+
+**Model Class와 관련된 데이터를 입력받고 데이터베이스에 생성하거나 수정**해야 하는 경우 적합
+
+<br>
+<br>
+
+### Django Form과 Django ModelForm의 차이점
+
+|구분|Form|ModelForm|
+|---|---|---|
+|상속 클래스|`forms.Form`|`forms.ModelForm`|
+|Model Class 의존성|없음|있음|
+|Form Field 정의|개발자가 직접 정의|Model 기반 자동 생성 가능|
+|Meta Class|기본적으로 사용하지 않음|Model 및 필드 설정에 사용|
+|HTML 입력 양식 생성|가능|가능|
+|데이터 유효성 검증|가능|가능|
+|Model 기반 유효성 검증|직접 구현|지원|
+|`cleaned_data`|제공|제공|
+|`save()`|기본 제공하지 않음|제공|
+|`commit=False`|기본 제공하지 않음|제공|
+|Model Instance 생성|직접 처리|자동 처리 지원|
+|기존 데이터 수정|직접 처리|`instance` 활용 가능|
+|DB 저장|직접 구현|`save()`로 처리 가능|
+|주요 사용 목적|범용적인 입력 데이터 처리|Model과 관련된 입력 데이터 처리|
+
+![Form 과 ModelForm DB 데이터 저장 로직 차이](./images/07_Form%20vs%20ModelForm.png)
+>>>>>>> 59b0072 (Django Model Form)
+
+<br>
+<br>
+
+<<<<<<< HEAD
 ## 3. Django ModelForm
 
 **Django ModelForm**은  **Model Class를 기반으로 Form Filed를 자동으로 생성**하고, **데이터 유효성 검증 및 정제**뿐만 아니라 **Model Instance의 생성, 수정, 저장까지 지원**하는 클래스
@@ -857,10 +1241,83 @@ class ArticleModeForm(forms.ModelForm):
   class Meta:
     model = Article
     fields = ['title', 'content']
+=======
+### Django Model 과 ModelForm 공통 요소
+
+**ModelForm**도 Django의 **Form 처리 체계를 기반으로 구현**되어 있기 때문에 일반 **Form에서 제공하는 대부분의 기능을 동일하게 사용 가능**
+
+#### Form Field
+
+클라이언트로부터 **입력받을 데이터의 종류와 유효성 검증 규칙을 정의**하는 객체
+
+```python
+title = forms.CharField(
+  max_length=10,
+  required=True,
+  label='제목'
+)
+```
+
+|Field 옵션|설명|
+|---|---|
+|`required`|필수 입력 여부|
+|`max_length`|최대 입력 길이|
+|`min_length`|최소 입력 길이|
+|`label`|입력 필드의 라벨|
+|`initial`|초기 표시값|
+|`help_text`|입력에 대한 도움말|
+|`validators`|추가 유효성 검증 함수|
+|`error_messages`|오류 메시지 설정|
+|`widget`|HTML 입력 요소의 표현 방식|
+
+ModelForm에서도 자동으로 생성되는 Form Field를 직접 재정의 가능
+
+<br>
+
+#### Widgets
+
+Form Field가 **HTML에서 어떤 입력 요소로 표현**되고 입력값을 어떻게 가져올지 결정하는 객체
+
+- **Form Field** : 데이터의 종류와 유효성 검증 담당
+- **Widget** : 사용자에게 보여지는 HTML 입력 요소 담당
+
+```python
+# 일반 Form
+
+class ArticleForm(forms.Form):
+  content = forms.CharField(
+    widget=forms.Textarea(
+      attrs = {
+        'placeholder': '내용을 입력하세요',
+        'class': 'form-control',
+      }
+    )
+  )
+```
+
+```python
+# ModelForm
+# Meta Class에서 옵션 활용가능
+class ArticleModelForm(forms.ModelForm):
+
+  class Meta:
+    model = Article
+    fields = ('title', 'content',)
+
+    widgets = {
+      'content': forms.Textarea(
+        attrs = {
+          'placeholder': '내용을 입력하세요',
+          'class': 'form-control',
+        }
+      )
+    }
+>>>>>>> 59b0072 (Django Model Form)
 ```
 
 <br>
 
+<<<<<<< HEAD
 ### 유효성 검증 범위 차이
 
 ![유효성 검증 범위 차이](./images/09_Form%20&%20Model%20Form%20유효성%20검증%20범위%20차이.png)
@@ -870,4 +1327,17 @@ class ArticleModeForm(forms.ModelForm):
 ### 데이터 저장 처리 방식 차이
 
 ![데이터 저장 처리 방식 차이](./images/10_Form%20&%20ModelForm%20데이터%20저장%20처리%20방식%20차이.png)
+=======
+#### Bound Form과 Unbound Form
+
+Form 객체는 검증할 데이터가 전달되어있는지에 따라 Bound Form과 Unbound Form으로 구분됨
+
+![Unbound Form & Bound Form](./images/08_Unbound%20Form%20&%20Bound%20Form.png)
+
+- **Unbound Form** : 검증할 데이터가 전달되지 않은 Form 객체 | 주로 **GET 요청을 처리**할 때 **입력 양식을 생성**하기 위해 사용
+- **Bound Form** : 검증할 데이터가 전달된 Form 객체 | 주로 **POST 요청을 처리**할 때 클라이언트로부터 **전달받은 데이터의 유효성을 검증하기 위해 사용**
+
+
+
+>>>>>>> 59b0072 (Django Model Form)
 

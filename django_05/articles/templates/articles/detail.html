@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}
+  <title>
+    {{article.pk}} 글 상세
+  </title>
+{% endblock title %}
+
+{% block content %}
+  <div>
+    <h3>{{ article.pk}}번째 글</h3>
+    <hr>
+    <div>
+      <p>제목: {{ article.title }}</p>
+      <p>내용: {{ article.content }}</p>
+      <p>작성일: {{ article.created_at }}</p>
+      <p>수정일: {{ article.updated_at }}</p>
+    </div>
+  </div>
+
+  <form action="{% url "articles:update" article.pk%}">
+    <button type="submit">{{ article.pk}}번 게시글 수정</button>
+  </form>
+
+  <form action="{% url "articles:delete" article.pk%}" method="POST">
+    {% csrf_token %}
+    <button type="submit">{{ article.pk }}번 게시글 삭제</button>
+  </form>
+  <form action={% url "articles:index" %}>
+    <button type="submit">메인 페이지</button>
+  </form>
+  
+{% endblock content %}
